@@ -197,24 +197,9 @@ export const AuthProvider = ({ children }) => {
   const navigate = useNavigate();
   const { showToast } = useToast();
 
-  const [user, setUser] = useState(() => {
-    try {
-      const stored = localStorage.getItem('salesavvy_user');
-      return stored ? JSON.parse(stored) : null;
-    } catch {
-      return null;
-    }
-  });
-
-  const [token, setToken] = useState(() => {
-    try {
-      return localStorage.getItem('salesavvy_token') || null;
-    } catch {
-      return null;
-    }
-  });
-
-  const [loading, setLoading] = useState(false);
+  // Authentication credentials remain in the server-issued HTTP-only cookie.
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   // Auth prompt modal state
   const [isPromptOpen, setIsPromptOpen] = useState(false);
@@ -223,57 +208,14 @@ export const AuthProvider = ({ children }) => {
     'Please sign in to your Sales Savvy account to continue with this action.'
   );
 
-  // Sync user state to localStorage
+  // Rehydrate the UI from a server-validated cookie session on each page load.
   useEffect(() => {
-    try {
-      if (user) {
-        localStorage.setItem('salesavvy_user', JSON.stringify(user));
-      } else {
-        localStorage.removeItem('salesavvy_user');
-      }
-    } catch (e) {
-      console.warn('Failed to sync user to localStorage', e);
-    }
-  }, [user]);
-
-  // Sync token state to localStorage
-  useEffect(() => {
-    try {
-      if (token) {
-        localStorage.setItem('salesavvy_token', token);
-      } else {
-        localStorage.removeItem('salesavvy_token');
-      }
-    } catch (e) {
-      console.warn('Failed to sync token to localStorage', e);
-    }
-  }, [token]);
-
-  // Sync profile on mount when a user session exists. This project authenticates
-  // requests with the HTTP-only authToken cookie, so a localStorage Bearer token
-  // may not exist even after a successful login.
-  useEffect(() => {
-    const syncProfile = async () => {
-      if (!user) return;
-      try {
-        const profile = await apiClient.get('/users/profile');
-        if (profile) {
-          setUser((prev) => ({
-            ...prev,
-            id: profile.id || profile.userId || prev?.id,
-            username: profile.username,
-            name: profile.name || profile.username,
-            email: profile.email,
-            role: profile.role,
-            createdAt: profile.createdAt,
-          }));
-        }
-      } catch {
-        // silent sync fallback
-      }
-    };
-    syncProfile();
-  }, [user?.id]);
+    let active = true;
+    apiClient.get('/users/profile').then((profile) => {
+      if (active && profile) setUser({ ...profile, id: profile.id || profile.userId, name: profile.name || profile.username, role: String(profile.role || '').toUpperCase() });
+    }).catch(() => { if (active) setUser(null); }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   // Login handler connected to real Spring Boot API
   const login = async (usernameOrEmail, password, options = {}) => {
@@ -284,23 +226,10 @@ export const AuthProvider = ({ children }) => {
         password: password,
       });
 
-      const cleanName = data.username || (usernameOrEmail.includes('@') ? usernameOrEmail.split('@')[0] : usernameOrEmail);
-      const formattedName = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
-
-      const userData = {
-        id: data.id || `usr-${Date.now()}`,
-        username: data.username || cleanName,
-        name: formattedName,
-        email: data.email || (usernameOrEmail.includes('@') ? usernameOrEmail : `${cleanName}@example.com`),
-        role: (data.role || 'CUSTOMER').toUpperCase(),
-        phone: data.phone || '+91 98765 43210',
-        memberSince: 'October 2026',
-      };
-
+      const profile = await apiClient.get('/users/profile');
+      const cleanName = profile.username || data.username || usernameOrEmail.trim();
+      const userData = { ...profile, id: profile.id || profile.userId || data.userId, username: cleanName, name: profile.name || cleanName.replace(/_/g, ' '), role: String(profile.role || data.role || 'CUSTOMER').toUpperCase() };
       setUser(userData);
-      // This backend currently authenticates with the HTTP-only authToken cookie
-      // and does not include a token in the login JSON response.
-      setToken(data.token || null);
       if (!options?.silent) {
         showToast(`Welcome back, ${userData.name}!`, 'success');
       }
@@ -326,13 +255,13 @@ export const AuthProvider = ({ children }) => {
       // Security requirement: public registration must ALWAYS create a CUSTOMER account,
       // regardless of any role value sent from the frontend.
       // Admin account creation cannot be obtained via public registration.
-      const assignedRole = (user && user.role === 'ADMIN' && requestedRole === 'ADMIN') ? 'ADMIN' : 'CUSTOMER';
+      // Public registration always creates a customer; roles are assigned server-side.
 
       const payload = {
         username: chosenUsername,
         email: email.trim(),
         password: password,
-        role: assignedRole,
+        role: 'CUSTOMER',
       };
 
       const data = await apiClient.post('/users/register', payload);
@@ -365,7 +294,7 @@ export const AuthProvider = ({ children }) => {
         name: profile.name || updatedFields.name || user?.name,
         email: profile.email || updatedFields.email || user?.email };
       setUser(next);
-      try { localStorage.setItem('salesavvy_user', JSON.stringify(next)); } catch {}
+      
       const isAddressOnlyUpdate = ['address', 'city', 'state', 'pincode'].some((key) => Object.prototype.hasOwnProperty.call(updatedFields, key)) && !Object.prototype.hasOwnProperty.call(updatedFields, 'email') && !Object.prototype.hasOwnProperty.call(updatedFields, 'username');
       showToast(isAddressOnlyUpdate ? 'Delivery address saved successfully!' : 'Profile details saved successfully!', 'success');
       return { success: true };
@@ -386,10 +315,10 @@ export const AuthProvider = ({ children }) => {
     }
 
     setUser(null);
-    setToken(null);
+    
     try {
-      localStorage.removeItem('salesavvy_user');
-      localStorage.removeItem('salesavvy_token');
+      
+      
     } catch {}
     showToast('You have been signed out successfully.', 'info');
   };
@@ -430,8 +359,7 @@ export const AuthProvider = ({ children }) => {
     <AuthContext.Provider
       value={{
         user,
-        token,
-        loading,
+loading,
         isAuthenticated: !!user,
         isAdmin: user?.role === 'ADMIN',
         login,
