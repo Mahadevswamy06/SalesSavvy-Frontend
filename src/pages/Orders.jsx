@@ -603,26 +603,41 @@ export const Orders = ({ defaultTab }) => {
                 <h2 style={{ fontSize: '1.3rem', fontWeight: 700 }}>Profile Information</h2>
                 {!editingProfile && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingProfile(true)}>Edit Details</button>}
               </div>
-              <form onSubmit={handleSaveProfile}>
-                <div className="form-group">
-                  <label className="form-label">Username</label>
-                  <input type="text" value={profileName} onChange={(e) => setProfileName(e.target.value)} className="form-input" readOnly={!editingProfile} required />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Email Address</label>
-                  <input type="email" value={profileEmail} onChange={(e) => setProfileEmail(e.target.value)} className="form-input" readOnly={!editingProfile} required />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Phone Number</label>
-                  <input type="tel" value={profilePhone} onChange={(e) => setProfilePhone(e.target.value)} className="form-input" readOnly={!editingProfile} />
-                </div>
-                {editingProfile && (
+              {editingProfile ? (
+                <form onSubmit={handleSaveProfile}>
+                  <div className="form-group">
+                    <label className="form-label">Username</label>
+                    <input type="text" value={profileName} onChange={(e) => setProfileName(e.target.value)} className="form-input" required />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Email Address</label>
+                    <input type="email" value={profileEmail} onChange={(e) => setProfileEmail(e.target.value)} className="form-input" required />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Phone Number</label>
+                    <input type="tel" value={profilePhone} onChange={(e) => setProfilePhone(e.target.value)} className="form-input" />
+                  </div>
                   <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
                     <button type="submit" className="btn btn-primary">Save Changes</button>
                     <button type="button" className="btn btn-secondary" onClick={() => { setProfileName(user?.name || user?.username || ''); setProfileEmail(user?.email || ''); setProfilePhone(user?.phone || ''); setEditingProfile(false); }}>Cancel</button>
                   </div>
-                )}
-              </form>
+                </form>
+              ) : (
+                <div style={{ display: 'grid', gap: '18px' }}>
+                  <div>
+                    <div className="form-label">Username</div>
+                    <div style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{profileName || 'Not provided'}</div>
+                  </div>
+                  <div>
+                    <div className="form-label">Email Address</div>
+                    <div style={{ color: 'var(--text-primary)', fontWeight: 600, overflowWrap: 'anywhere' }}>{profileEmail || 'Not provided'}</div>
+                  </div>
+                  <div>
+                    <div className="form-label">Phone Number</div>
+                    <div style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{profilePhone || 'Not provided'}</div>
+                  </div>
+                </div>
+              )}
               <div style={{ borderTop: '1px solid var(--border-light)', marginTop: '24px', paddingTop: '20px' }}>
                 <h3 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '8px' }}>Account Password</h3>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '12px' }}>Change your password in a separate, secure section.</p>
