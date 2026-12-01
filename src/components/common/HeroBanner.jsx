@@ -40,51 +40,17 @@ export const HeroBanner = () => {
       .finally(() => {
         if (active) setLoading(false);
       });
-    if (loading) {
-    return (
-      <div className="hero-banner-section container" style={{ padding: '24px 20px 28px' }} aria-label="Loading featured products" aria-busy="true">
-        <style>{`
-          @keyframes heroBannerShimmer {
-            0% { background-position: -500px 0; }
-            100% { background-position: 500px 0; }
-          }
-          .hero-banner-skeleton-block {
-            background: linear-gradient(90deg, var(--bg-secondary) 25%, var(--bg-tertiary) 50%, var(--bg-secondary) 75%);
-            background-size: 1000px 100%;
-            animation: heroBannerShimmer 1.35s ease-in-out infinite;
-            border-radius: 8px;
-          }
-          @media (prefers-reduced-motion: reduce) {
-            .hero-banner-skeleton-block { animation: none; }
-          }
-        `}</style>
-        <div className="hero-banner-container" style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: '24px', alignItems: 'center', minHeight: '360px', padding: '40px 5%', borderRadius: '16px', border: '1px solid var(--border-light)', background: 'var(--bg-card)', overflow: 'hidden' }}>
-          <div>
-            <div className="hero-banner-skeleton-block" style={{ width: '110px', height: '24px', marginBottom: '18px' }} />
-            <div className="hero-banner-skeleton-block" style={{ width: '85%', height: '34px', marginBottom: '12px' }} />
-            <div className="hero-banner-skeleton-block" style={{ width: '68%', height: '34px', marginBottom: '22px' }} />
-            <div className="hero-banner-skeleton-block" style={{ width: '90%', height: '14px', marginBottom: '9px' }} />
-            <div className="hero-banner-skeleton-block" style={{ width: '60%', height: '14px', marginBottom: '24px' }} />
-            <div className="hero-banner-skeleton-block" style={{ width: '125px', height: '42px' }} />
-          </div>
-          <div className="hero-banner-skeleton-block" style={{ width: '100%', height: '280px', borderRadius: '12px' }} />
-        </div>
-      </div>
-    );
-  }
+    return () => { active = false; };
+  }, []);
 
+  if (loading) {
+    return <div className="hero-banner-section container" style={{ padding: '24px 20px 28px' }} aria-label="Loading featured products" aria-busy="true"><div className="hero-banner-container" style={{ minHeight: 300, padding: 32, borderRadius: 16, background: 'var(--bg-card)', border: '1px solid var(--border-light)' }}><div style={{ height: 28, width: '35%', background: 'var(--bg-secondary)', borderRadius: 8, marginBottom: 16 }} /><div style={{ height: 20, width: '70%', background: 'var(--bg-secondary)', borderRadius: 8, marginBottom: 12 }} /><div style={{ height: 180, background: 'var(--bg-secondary)', borderRadius: 12 }} /></div></div>;
+  }
   if (!slides.length) return null;
 
-  return () => { active = false; };
-  }, []);
 
   const totalSlides = slides.length;
 
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-  const touchStartX = useRef(0);
-  const touchEndX = useRef(0);
-  const totalSlides = HERO_SLIDES.length;
 
   const nextSlide = useCallback(() => {
     setCurrentSlide((prev) => (prev + 1) % totalSlides);
@@ -178,7 +144,7 @@ export const HeroBanner = () => {
             transition: 'transform 550ms cubic-bezier(0.4, 0, 0.2, 1)',
           }}
         >
-          {HERO_SLIDES.map((slide, index) => {
+          {slides.map((slide, index) => {
             const isSlideActive = index === currentSlide;
             return (
               <div
@@ -420,7 +386,7 @@ export const HeroBanner = () => {
             borderRadius: '12px',
           }}
         >
-          {HERO_SLIDES.map((slide, index) => {
+          {slides.map((slide, index) => {
             const isActive = index === currentSlide;
             return (
               <button
