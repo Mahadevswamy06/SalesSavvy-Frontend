@@ -65,7 +65,7 @@ export const AdminDashboard = () => {
   };
   const deleteProduct = (p) => {
     if (!window.confirm('Delete "' + p.name + '"? This cannot be undone.')) return;
-    runAction(async () => { await apiClient.delete('/admin/products/delete', { body: JSON.stringify({ productId:p.id }) }); await refreshCatalog(); }, 'Product deleted.');
+    runAction(async () => { await apiClient.delete('/admin/products/delete', { productId:p.id }); await refreshCatalog(); }, 'Product deleted.');
   };
   const addBulk = () => {
     let parsed;
