@@ -250,11 +250,7 @@ export const AuthProvider = ({ children }) => {
     setLoading(true);
     try {
       const chosenUsername = (username || fullName || email.split('@')[0]).trim().replace(/\s+/g, '_');
-      const requestedRole = (role || 'CUSTOMER').toUpperCase();
 
-      // Security requirement: public registration must ALWAYS create a CUSTOMER account,
-      // regardless of any role value sent from the frontend.
-      // Admin account creation cannot be obtained via public registration.
       // Public registration always creates a customer; roles are assigned server-side.
 
       const payload = {
@@ -315,11 +311,6 @@ export const AuthProvider = ({ children }) => {
     }
 
     setUser(null);
-    
-    try {
-      
-      
-    } catch {}
     showToast('You have been signed out successfully.', 'info');
   };
 
@@ -359,7 +350,7 @@ export const AuthProvider = ({ children }) => {
     <AuthContext.Provider
       value={{
         user,
-loading,
+        loading,
         isAuthenticated: !!user,
         isAdmin: user?.role === 'ADMIN',
         login,
