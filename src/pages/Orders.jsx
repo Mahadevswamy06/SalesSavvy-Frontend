@@ -26,6 +26,11 @@ export const Orders = ({ defaultTab }) => {
   const { user, isAuthenticated, updateProfile, logout } = useAuth();
 
   const activeTab = searchParams.get('tab') || defaultTab || (location.pathname === '/profile' ? 'profile' : location.pathname === '/admin' ? 'admin' : 'orders');
+
+  // Always return to read-only profile view when opening or switching account tabs.
+  useEffect(() => {
+    setEditingProfile(false);
+  }, [activeTab]);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [ordersList, setOrdersList] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
@@ -195,6 +200,7 @@ export const Orders = ({ defaultTab }) => {
   };
 
   const handleTabChange = (tabName) => {
+    setEditingProfile(false);
     setSearchParams({ tab: tabName });
   };
 
