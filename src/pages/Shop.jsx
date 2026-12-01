@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { ProductGridSkeleton } from '../components/common/Skeleton';
 import { useSearchParams, Link } from 'react-router-dom';
 import { getProducts, getCategories } from '../api';
 import { ProductCard } from '../components/common/ProductCard';
@@ -502,9 +503,7 @@ export const Shop = () => {
           </div>
 
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
-              Loading products from server...
-            </div>
+            <ProductGridSkeleton count={8} />
           ) : error ? (
             <div className="card" style={{ padding: '32px', textAlign: 'center', borderColor: 'var(--color-danger)' }}>
               <p style={{ color: 'var(--color-danger)', marginBottom: '16px' }}>{error}</p>
