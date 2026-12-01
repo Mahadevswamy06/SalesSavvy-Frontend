@@ -16,6 +16,7 @@ export const HeroBanner = () => {
     getProducts()
       .then((products) => {
         if (!active) return;
+        // Use only products returned by the backend catalog; never show hardcoded demo banners.
         const available = (products || []).filter((product) =>
           product.id && product.image && Number(product.stock) > 0
         );
