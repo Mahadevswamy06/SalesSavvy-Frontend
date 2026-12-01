@@ -211,6 +211,11 @@ export const AuthProvider = ({ children }) => {
   // Rehydrate the UI from a server-validated cookie session on each page load.
   useEffect(() => {
     let active = true;
+    // Remove legacy browser-stored credentials from earlier versions.
+    try {
+      localStorage.removeItem('salesavvy_token');
+      localStorage.removeItem('salesavvy_user');
+    } catch {}
     apiClient.get('/users/profile').then((profile) => {
       if (active && profile) setUser({ ...profile, id: profile.id || profile.userId, name: profile.name || profile.username, role: String(profile.role || '').toUpperCase() });
     }).catch(() => { if (active) setUser(null); }).finally(() => { if (active) setLoading(false); });
@@ -284,7 +289,7 @@ export const AuthProvider = ({ children }) => {
       if (!user) throw new Error('Please sign in again before updating your profile.');
       const profile = await apiClient.put('/users/profile', updatedFields);
       if (!profile) throw new Error('The server did not return the updated profile.');
-      const next = { ...(user || {}), ...profile, ...updatedFields,
+      const next = { ...(user || {}), ...profile,
         id: profile.id || profile.userId || user?.id,
         username: profile.username || updatedFields.username || user?.username,
         name: profile.name || updatedFields.name || user?.name,
