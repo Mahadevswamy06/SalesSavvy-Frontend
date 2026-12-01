@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import apiClient from '../api/apiClient';
-import { getProducts, getCategories } from '../api';
-import { formatCurrency, formatDate } from '../utils';
+import apiClient from '../../api/apiClient';
+import { getProducts, getCategories } from '../../api';
+import { formatCurrency, formatDate } from '../../utils';
 
 const tabs = ['Overview', 'Products', 'Categories', 'Orders', 'Reports', 'Users'];
 const cardStyle = { background: 'var(--bg-card)', border: '1px solid var(--border-light)', borderRadius: '12px', padding: '18px' };
