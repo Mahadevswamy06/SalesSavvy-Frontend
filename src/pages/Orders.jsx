@@ -28,6 +28,7 @@ export const Orders = ({ defaultTab }) => {
   const { user, isAuthenticated, updateProfile, logout } = useAuth();
 
   const activeTab = searchParams.get('tab') || defaultTab || (location.pathname === '/profile' ? 'profile' : location.pathname === '/admin' ? 'admin' : 'orders');
+  useEffect(() => { if (activeTab === 'admin' && user?.role === 'ADMIN') navigate('/admin/dashboard', { replace: true }); }, [activeTab, user?.role, navigate]);
 
   // Always return to read-only profile view when opening or switching account tabs.
   useEffect(() => {
