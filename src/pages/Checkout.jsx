@@ -184,6 +184,7 @@ export const Checkout = () => {
       const paymentOrderId = await apiClient.post('/payment/create', {
         totalAmount: Number(total.toFixed(2)),
         paymentMethod,
+        couponCode: coupon?.code || null,
         shippingAddress: {
           fullName: formData.fullName.trim(),
           phone: formData.phone.trim(),
