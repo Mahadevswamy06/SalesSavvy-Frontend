@@ -1,71 +1,73 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { getProducts } from '../../api';
 import { IconChevronLeft, IconChevronRight } from './Icons';
 
-const HERO_SLIDES = [
-  {
-    id: 'slide-1',
-    heading: 'Better Products For A Brighter You',
-    subtitle: 'Discover high-quality products, carefully chosen for your everyday needs.',
-    buttonText: 'Shop Now',
-    buttonLink: '/shop',
-    image: 'https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?auto=format&fit=crop&w=1200&q=85',
-    alt: 'Ceramic decor and lifestyle books for mindful everyday living',
-    imageBg: '#ebe5db',
-  },
-  {
-    id: 'slide-2',
-    heading: 'Premium Sound, Pure Comfort',
-    subtitle: 'Immerse yourself in crystal clear audio with active noise attenuation and all-day battery life.',
-    buttonText: 'Shop Now',
-    buttonLink: '/shop?category=electronics',
-    image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1200&q=85',
-    alt: 'High fidelity wireless headphones with cushioned earcups',
-    imageBg: '#e5e9ed',
-  },
-  {
-    id: 'slide-3',
-    heading: 'Smart Tech For Modern Living',
-    subtitle: 'Track your fitness, stay connected, and elevate your daily wellness routine effortlessly.',
-    buttonText: 'Shop Now',
-    buttonLink: '/shop?category=electronics',
-    image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=85',
-    alt: 'Smart watch with AMOLED touch display and fitness sensors',
-    imageBg: '#eae6e1',
-  },
-];
-
 export const HeroBanner = () => {
+  const [slides, setSlides] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef(0);
   const touchEndX = useRef(0);
-  const totalSlides = HERO_SLIDES.length;
+
+  useEffect(() => {
+    let active = true;
+    getProducts()
+      .then((products) => {
+        if (!active) return;
+        const available = (products || []).filter((product) =>
+          product.id && product.image && Number(product.stock) > 0
+        );
+        const featured = available.filter((product) => product.isTrending === true);
+        const remaining = available.filter((product) => product.isTrending !== true);
+        setSlides([...featured, ...remaining].slice(0, 3).map((product) => ({
+          id: String(product.id),
+          heading: product.name,
+          subtitle: product.description || product.category,
+          buttonText: 'View Product',
+          buttonLink: `/product/${product.id}`,
+          image: product.image,
+          alt: product.name,
+          category: product.category,
+          imageBg: 'var(--bg-secondary)',
+        })));
+      })
+      .catch(() => {
+        if (active) setSlides([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  const totalSlides = slides.length;
 
   const nextSlide = useCallback(() => {
+    if (totalSlides === 0) return;
     setCurrentSlide((prev) => (prev + 1) % totalSlides);
   }, [totalSlides]);
 
   const prevSlide = useCallback(() => {
+    if (totalSlides === 0) return;
     setCurrentSlide((prev) => (prev - 1 + totalSlides) % totalSlides);
   }, [totalSlides]);
 
-  const goToSlide = (index) => {
-    setCurrentSlide(index);
-  };
+  const goToSlide = (index) => setCurrentSlide(index);
 
-  // Autoplay functionality with smooth pause-on-hover
   useEffect(() => {
-    if (isPaused) return;
-
-    const timer = setInterval(() => {
-      nextSlide();
-    }, 5000);
-
+    if (isPaused || loading || totalSlides === 0) return;
+    const timer = setInterval(nextSlide, 5000);
     return () => clearInterval(timer);
-  }, [isPaused, nextSlide]);
+  }, [isPaused, loading, totalSlides, nextSlide]);
 
-  // Touch swipe support for mobile devices
+  // All Hooks are declared before conditional rendering to preserve Hook order.
+  if (loading) {
+    return <div className="hero-banner-section container" style={{ padding: '24px 20px 28px' }} aria-label="Loading featured products" aria-busy="true"><div className="hero-banner-container" style={{ minHeight: 300, padding: 32, borderRadius: 16, background: 'var(--bg-card)', border: '1px solid var(--border-light)' }}><div style={{ height: 28, width: '35%', background: 'var(--bg-secondary)', borderRadius: 8, marginBottom: 16 }} /><div style={{ height: 20, width: '70%', background: 'var(--bg-secondary)', borderRadius: 8, marginBottom: 12 }} /><div style={{ height: 180, background: 'var(--bg-secondary)', borderRadius: 12 }} /></div></div>;
+  }
+  if (!slides.length) return null;
+
   const handleTouchStart = (e) => {
     touchStartX.current = e.touches[0].clientX;
   };
@@ -76,26 +78,18 @@ export const HeroBanner = () => {
 
   const handleTouchEnd = () => {
     const diff = touchStartX.current - touchEndX.current;
-    const threshold = 40; // minimum swipe distance
-
+    const threshold = 40;
     if (touchEndX.current !== 0) {
-      if (diff > threshold) {
-        nextSlide();
-      } else if (diff < -threshold) {
-        prevSlide();
-      }
+      if (diff > threshold) nextSlide();
+      else if (diff < -threshold) prevSlide();
     }
     touchStartX.current = 0;
     touchEndX.current = 0;
   };
 
-  // Keyboard navigation
   const handleKeyDown = (e) => {
-    if (e.key === 'ArrowLeft') {
-      prevSlide();
-    } else if (e.key === 'ArrowRight') {
-      nextSlide();
-    }
+    if (e.key === 'ArrowLeft') prevSlide();
+    else if (e.key === 'ArrowRight') nextSlide();
   };
 
   return (
@@ -134,7 +128,7 @@ export const HeroBanner = () => {
             transition: 'transform 550ms cubic-bezier(0.4, 0, 0.2, 1)',
           }}
         >
-          {HERO_SLIDES.map((slide, index) => {
+          {slides.map((slide, index) => {
             const isSlideActive = index === currentSlide;
             return (
               <div
@@ -183,7 +177,7 @@ export const HeroBanner = () => {
                       alignItems: 'center',
                     }}
                   >
-                    Trending Now
+                    {slide.category}
                   </span>
 
                   <h1
@@ -376,7 +370,7 @@ export const HeroBanner = () => {
             borderRadius: '12px',
           }}
         >
-          {HERO_SLIDES.map((slide, index) => {
+          {slides.map((slide, index) => {
             const isActive = index === currentSlide;
             return (
               <button
