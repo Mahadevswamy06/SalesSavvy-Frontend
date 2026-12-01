@@ -17,6 +17,7 @@ import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { getOrders, getProducts, addProduct, deleteProduct, changeUserPassword } from '../api';
 import apiClient from '../api/apiClient';
+import { AdminDashboard } from '../components/admin/AdminDashboard';
 
 export const Orders = ({ defaultTab }) => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -700,137 +701,15 @@ export const Orders = ({ defaultTab }) => {
             </div>
           )}
 
-          {/* TAB 5: ADMIN DASHBOARD */}
+          {/* Admin dashboard: backend-supported operations */}
           {activeTab === 'admin' && (
-            <div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  marginBottom: '20px',
-                  paddingBottom: '12px',
-                  borderBottom: '1px solid var(--border-light)',
-                  flexWrap: 'wrap',
-                  gap: '12px',
-                }}
-              >
-                <div>
-                  <h1 style={{ fontSize: '1.4rem', fontWeight: 800 }}>Admin Dashboard</h1>
-                  <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-                    Spring Boot Product Catalog Management & Operations
-                  </span>
+            user?.role === 'ADMIN'
+              ? <AdminDashboard />
+              : <div className="card" style={{ padding: '36px', textAlign: 'center' }}>
+                  <h3 style={{ fontSize: '1.15rem', marginBottom: '8px' }}>Administrator access required</h3>
+                  <p style={{ color: 'var(--text-secondary)', marginBottom: '16px' }}>This section is available only to an administrator account.</p>
+                  <button type="button" onClick={() => handleTabChange('profile')} className="btn btn-secondary btn-sm">Back to Profile</button>
                 </div>
-                {user?.role === 'ADMIN' && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAddModal(true)}
-                    className="btn btn-primary btn-sm"
-                  >
-                    + Add New Product
-                  </button>
-                )}
-              </div>
-
-              {user?.role !== 'ADMIN' ? (
-                <div className="card" style={{ padding: '36px', textAlign: 'center' }}>
-                  <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', color: 'var(--text-primary)' }}>
-                    Administrator Access Notice
-                  </h3>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
-                    You are currently signed in as a customer ({user?.email || 'Guest'}). Administrator credentials are required to modify products.
-                  </p>
-                  <button type="button" onClick={() => handleTabChange('profile')} className="btn btn-secondary btn-sm">
-                    Back to Profile
-                  </button>
-                </div>
-              ) : (
-                <div>
-                  {/* Search bar */}
-                  <div style={{ marginBottom: '16px', position: 'relative', maxWidth: '320px' }}>
-                    <input
-                      type="text"
-                      placeholder="Filter products..."
-                      value={adminSearch}
-                      onChange={(e) => setAdminSearch(e.target.value)}
-                      className="form-input"
-                      style={{ paddingLeft: '34px', fontSize: '0.85rem' }}
-                    />
-                    <span style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}>
-                      <IconSearch size={16} />
-                    </span>
-                  </div>
-
-                  {loadingAdmin ? (
-                    <div style={{ textAlign: 'center', padding: '48px 0', color: 'var(--text-muted)' }}>
-                      Loading catalog from backend...
-                    </div>
-                  ) : adminError ? (
-                    <div className="card" style={{ padding: '24px', textAlign: 'center', borderColor: 'var(--color-danger)' }}>
-                      <p style={{ color: 'var(--color-danger)', marginBottom: '12px' }}>{adminError}</p>
-                      <button type="button" onClick={fetchAdminProducts} className="btn btn-secondary btn-sm">
-                        Retry
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="card" style={{ overflow: 'hidden' }}>
-                      <div style={{ overflowX: 'auto' }}>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
-                          <thead>
-                            <tr style={{ backgroundColor: 'var(--bg-secondary)', borderBottom: '1px solid var(--border-light)' }}>
-                              <th style={{ padding: '12px 16px' }}>Product</th>
-                              <th style={{ padding: '12px 16px' }}>Category</th>
-                              <th style={{ padding: '12px 16px' }}>Price</th>
-                              <th style={{ padding: '12px 16px' }}>Stock</th>
-                              <th style={{ padding: '12px 16px', textAlign: 'right' }}>Actions</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {adminProducts
-                              .filter((p) =>
-                                !adminSearch ||
-                                p.name?.toLowerCase().includes(adminSearch.toLowerCase()) ||
-                                p.category?.toLowerCase().includes(adminSearch.toLowerCase())
-                              )
-                              .map((p) => (
-                                <tr key={p.id} style={{ borderBottom: '1px solid var(--border-light)' }}>
-                                  <td style={{ padding: '12px 16px' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                      <img src={p.image} alt={p.name} style={{ width: '36px', height: '36px', objectFit: 'contain', borderRadius: '4px' }} />
-                                      <div>
-                                        <div style={{ fontWeight: 600 }}>{p.name}</div>
-                                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>ID: {p.id}</div>
-                                      </div>
-                                    </div>
-                                  </td>
-                                  <td style={{ padding: '12px 16px', color: 'var(--text-secondary)' }}>{p.category}</td>
-                                  <td style={{ padding: '12px 16px', fontWeight: 600 }}>{formatCurrency(p.price)}</td>
-                                  <td style={{ padding: '12px 16px' }}>
-                                    <span style={{ color: p.stock > 0 ? 'var(--color-success)' : 'var(--color-danger)', fontWeight: 600 }}>
-                                      {p.stock}
-                                    </span>
-                                  </td>
-                                  <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteProduct(p.id, p.name)}
-                                      disabled={actionLoading}
-                                      className="btn btn-sm"
-                                      style={{ color: '#ef4444', backgroundColor: 'transparent', border: '1px solid #fecaca', padding: '4px 10px', fontSize: '0.8rem', cursor: 'pointer' }}
-                                    >
-                                      Delete
-                                    </button>
-                                  </td>
-                                </tr>
-                              ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
           )}
         </div>
       </div>
