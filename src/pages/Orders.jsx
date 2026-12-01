@@ -394,6 +394,13 @@ export const Orders = ({ defaultTab }) => {
               <span>Orders ({ordersList.length})</span>
             </button>
 
+            {user?.role === 'ADMIN' && (
+              <Link to="/admin/dashboard" style={{display:'flex',alignItems:'center',gap:'10px',padding:'10px 14px',fontSize:'0.9rem',fontWeight:600,color:'var(--color-brand-primary)',background:'var(--bg-tertiary)',borderRadius:'var(--radius-sm)'}}>
+                <IconGrid size={16} />
+                <span>Admin Dashboard</span>
+              </Link>
+            )}
+
             <button
               type="button"
               onClick={() => handleTabChange('addresses')}
