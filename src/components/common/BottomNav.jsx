@@ -93,7 +93,7 @@ export const BottomNav = () => {
       </nav>
 
       <style>{`
-        @media (max-width: 768px) {
+        @media (max-width: 868px) {
           .mobile-bottom-navigation {
             display: flex !important;
           }
