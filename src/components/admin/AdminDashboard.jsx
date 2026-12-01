@@ -128,7 +128,6 @@ export const AdminDashboard = () => {
     }, 'User updated. Existing login tokens were invalidated by the backend.');
   };
 
-  useEffect(() => { if (tab === 'Users') refreshUsers().catch(e => setError(e.message || 'Unable to load users.')); }, [tab, refreshUsers]);
 
   const filteredProducts = useMemo(() => products.filter(p => !productSearch || (p.name+' '+p.category).toLowerCase().includes(productSearch.toLowerCase())), [products, productSearch]);
   const totalStock = products.reduce((sum,p)=>sum+Number(p.stock||0),0);
@@ -164,7 +163,7 @@ export const AdminDashboard = () => {
         </form></div>
         <div style={cardStyle}><h3 style={{fontWeight:700,marginBottom:12}}>Bulk add products</h3><textarea style={{...fieldStyle,minHeight:110,fontFamily:'monospace'}} placeholder='[{"name":"Product","description":"Details","price":999,"stock":10,"categoryId":1,"imageUrl":"https://..."}]' value={bulkJson} onChange={e=>setBulkJson(e.target.value)}/><button className="btn btn-secondary" disabled={busy} style={{marginTop:10}} onClick={addBulk}>Import JSON</button></div>
         <div style={cardStyle}><div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap',alignItems:'center',marginBottom:12}}><h3 style={{fontWeight:700}}>Product catalog ({filteredProducts.length})</h3><input style={{...fieldStyle,maxWidth:260}} placeholder="Search products" value={productSearch} onChange={e=>setProductSearch(e.target.value)}/></div>
-          {table(['Product','Category','Price','Stock','Action'],filteredProducts.map(p=><tr key={p.id} style={{borderTop:'1px solid var(--border-light)'}}><td style={{padding:10}}><div style={{display:'flex',alignItems:'center',gap:9}}>{p.image&&<img src={p.image} alt="" style={{width:42,height:42,objectFit:'cover',borderRadius:6}}/>}<span>{p.name}<small style={{display:'block',color:'var(--text-muted)'}}>#{p.id}</small></span></div></td><td style={{padding:10}}>{p.category}</td><td style={{padding:10}}>{formatCurrency(p.price)}</td><td style={{padding:10}}>{p.stock}</td><td style={{padding:10,display:'flex',gap:6}}><button style={buttonStyle} disabled={busy} onClick={()=>editProduct(p)}>Edit</button><button style={{...buttonStyle,color:'var(--color-danger)'}} disabled={busy} onClick={()=>deleteProduct(p)}>Delete</button></td></tr>)))}
+          {table(['Product','Category','Price','Stock','Action'],filteredProducts.map(p=><tr key={p.id} style={{borderTop:'1px solid var(--border-light)'}}><td style={{padding:10}}><div style={{display:'flex',alignItems:'center',gap:9}}>{p.image&&<img src={p.image} alt="" style={{width:42,height:42,objectFit:'cover',borderRadius:6}}/>}<span>{p.name}<small style={{display:'block',color:'var(--text-muted)'}}>#{p.id}</small></span></div></td><td style={{padding:10}}>{p.category}</td><td style={{padding:10}}>{formatCurrency(p.price)}</td><td style={{padding:10}}>{p.stock}</td><td style={{padding:10,display:'flex',gap:6}}><button style={buttonStyle} disabled={busy} onClick={()=>editProduct(p)}>Edit</button><button style={{...buttonStyle,color:'var(--color-danger)'}} disabled={busy} onClick={()=>deleteProduct(p)}>Delete</button></td></tr>))}
         </div>
       </div>}
       {tab==='Categories' && <div style={{display:'grid',gap:14}}>
