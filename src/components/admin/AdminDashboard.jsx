@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import apiClient from '../../api/apiClient';
 import { getProducts, getCategories } from '../../api';
 import { formatCurrency, formatDate } from '../../utils';
+import { useAuth } from '../../context/AuthContext';
+import { Navigate, Link } from 'react-router-dom';
 
 const tabs = ['Overview', 'Products', 'Categories', 'Orders', 'Reports', 'Users'];
 const cardStyle = { background: 'var(--bg-card)', border: '1px solid var(--border-light)', borderRadius: '12px', padding: '18px' };
@@ -10,6 +12,7 @@ const buttonStyle = { padding: '9px 13px', borderRadius: '8px', border: '1px sol
 const Skeleton = ({ rows = 4 }) => <div aria-busy="true" style={{ display: 'grid', gap: 12 }}><style>{'@keyframes adminShimmer{0%{background-position:-500px 0}100%{background-position:500px 0}}.admin-skeleton{height:42px;border-radius:8px;background:linear-gradient(90deg,var(--bg-secondary) 25%,var(--bg-tertiary) 50%,var(--bg-secondary) 75%);background-size:1000px 100%;animation:adminShimmer 1.3s infinite}@media(prefers-reduced-motion:reduce){.admin-skeleton{animation:none}}'}</style>{Array.from({length:rows},(_,i)=><div className="admin-skeleton" key={i}/>)}</div>;
 
 export const AdminDashboard = () => {
+  const { user, loading: authLoading } = useAuth();
   const [tab, setTab] = useState('Overview');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -25,10 +28,13 @@ export const AdminDashboard = () => {
   const [productSearch, setProductSearch] = useState('');
   const [categoryDraft, setCategoryDraft] = useState({ categoryName: '', categoryImage: '' });
   const [editingCategory, setEditingCategory] = useState(null);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [users, setUsers] = useState([]);
   const [productDraft, setProductDraft] = useState({ name:'', description:'', price:'', stock:'', categoryId:'', imageUrl:'' });
   const [bulkJson, setBulkJson] = useState('');
   const [userId, setUserId] = useState('');
   const [foundUser, setFoundUser] = useState(null);
+  const [userDraft, setUserDraft] = useState({ username:'', email:'', role:'CUSTOMER' });
   const [userDraft, setUserDraft] = useState({ username:'', email:'', role:'CUSTOMER' });
   const [notice, setNotice] = useState('');
 
@@ -36,6 +42,7 @@ export const AdminDashboard = () => {
     const [p,c] = await Promise.all([getProducts(), getCategories()]);
     setProducts(p || []); setCategories(c || []);
   }, []);
+  const refreshUsers = useCallback(async () => { const data = await apiClient.get('/admin/user/all'); setUsers(Array.isArray(data) ? data : []); }, []);
   const refreshOrders = useCallback(async () => {
     const data = await apiClient.get('/admin/orders');
     setOrders(Array.isArray(data) ? data : []);
@@ -55,14 +62,17 @@ export const AdminDashboard = () => {
     finally { setBusy(false); }
   };
 
-  const addProduct = (e) => {
+  const saveProduct = (e) => {
     e.preventDefault();
     runAction(async () => {
-      await apiClient.post('/admin/products/add', { ...productDraft, price:Number(productDraft.price), stock:Number(productDraft.stock), categoryId:Number(productDraft.categoryId) });
+      const payload = { ...productDraft, price:Number(productDraft.price), stock:Number(productDraft.stock), categoryId:Number(productDraft.categoryId) };
+      if (editingProduct) await apiClient.put('/admin/products/' + editingProduct.id, payload);
+      else await apiClient.post('/admin/products/add', payload);
       setProductDraft({ name:'', description:'', price:'', stock:'', categoryId:'', imageUrl:'' });
-      await refreshCatalog();
-    }, 'Product added.');
+      setEditingProduct(null); await refreshCatalog();
+    }, editingProduct ? 'Product updated.' : 'Product added.');
   };
+  const editProduct = (p) => { setEditingProduct(p); setProductDraft({ name:p.name||'', description:p.description||'', price:String(p.price??''), stock:String(p.stock??''), categoryId:String(p.categoryId||''), imageUrl:p.image||'' }); setTab('Products'); window.scrollTo({top:0,behavior:'smooth'}); };
   const deleteProduct = (p) => {
     if (!window.confirm('Delete "' + p.name + '"? This cannot be undone.')) return;
     runAction(async () => { await apiClient.delete('/admin/products/delete', { productId:p.id }); await refreshCatalog(); }, 'Product deleted.');
@@ -100,6 +110,7 @@ export const AdminDashboard = () => {
     const result = await apiClient.get('/admin/user/getbyid?userId=' + encodeURIComponent(userId));
     setFoundUser(result); setUserDraft({ username:result.username || '', email:result.email || '', role:result.role || 'CUSTOMER' });
   }, 'User loaded.');
+  const deleteUser = (target) => { if (!window.confirm('Delete user ' + target.username + '? This cannot be undone.')) return; runAction(async () => { await apiClient.delete('/admin/user/' + target.userId); await refreshUsers(); if (String(foundUser?.userId) === String(target.userId)) setFoundUser(null); }, 'User deleted.'); };
   const updateUser = (e) => {
     e.preventDefault();
     runAction(async () => {
@@ -108,6 +119,8 @@ export const AdminDashboard = () => {
     }, 'User updated. Existing login tokens were invalidated by the backend.');
   };
 
+  useEffect(() => { if (tab === 'Users') refreshUsers().catch(e => setError(e.message || 'Unable to load users.')); }, [tab, refreshUsers]);
+
   const filteredProducts = useMemo(() => products.filter(p => !productSearch || (p.name+' '+p.category).toLowerCase().includes(productSearch.toLowerCase())), [products, productSearch]);
   const totalStock = products.reduce((sum,p)=>sum+Number(p.stock||0),0);
   const lowStock = products.filter(p=>Number(p.stock||0)<5).length;
@@ -115,7 +128,10 @@ export const AdminDashboard = () => {
   const tableWrap = (children) => <div style={{...cardStyle,padding:0,overflowX:'auto'}}>{children}</div>;
   const table = (headers, rows) => tableWrap(<table style={{width:'100%',borderCollapse:'collapse',fontSize:14,textAlign:'left'}}><thead><tr style={{background:'var(--bg-secondary)'}}>{headers.map(h=><th key={h} style={{padding:12,whiteSpace:'nowrap'}}>{h}</th>)}</tr></thead><tbody>{rows}</tbody></table>);
 
-  return <section style={{display:'grid',gap:18,minWidth:0}}>
+  if (authLoading) return <section className="container" style={{padding:'40px 20px'}}><Skeleton rows={6}/></section>;
+  if (!user) return <Navigate to="/login?redirect=%2Fadmin%2Fdashboard" replace/>;
+  if (user.role !== 'ADMIN') return <section className="container" style={{padding:'60px 20px',textAlign:'center'}}><h2>Administrator access required</h2><p style={{margin:'12px 0 20px',color:'var(--text-secondary)'}}>This dashboard is only available to admin accounts.</p><Link className="btn btn-primary" to="/account">Go to My Account</Link></section>;
+  return <section className="container" style={{display:'grid',gap:18,minWidth:0,paddingTop:28,paddingBottom:50}}>
     <header style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
       <div><h1 style={{fontSize:'1.55rem',fontWeight:800}}>Admin Dashboard</h1><p style={{color:'var(--text-muted)',fontSize:14}}>Store operations and reports from your backend</p></div>
       <button style={buttonStyle} disabled={busy || loading} onClick={loadInitial}>Refresh data</button>
@@ -128,18 +144,18 @@ export const AdminDashboard = () => {
         {[['Products',products.length],['Categories',categories.length],['Orders',orders.length],['Total stock units',totalStock],['Low stock products',lowStock]].map(([label,value])=><div key={label} style={cardStyle}><div style={{fontSize:13,color:'var(--text-muted)'}}>{label}</div><strong style={{fontSize:26}}>{value}</strong></div>)}
       </div><div style={cardStyle}><h3 style={{fontWeight:700,marginBottom:8}}>Quick actions</h3><p style={{color:'var(--text-secondary)',fontSize:14}}>Manage catalog, maintain categories, process orders and inspect business reports. Figures shown here are fetched from the backend.</p><div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:14}}>{['Products','Categories','Orders','Reports','Users'].map(t=><button key={t} style={buttonStyle} onClick={()=>setTab(t)}>{t}</button>)}</div></div></>}
       {tab==='Products' && <div style={{display:'grid',gap:14}}>
-        <div style={cardStyle}><h3 style={{fontWeight:700,marginBottom:12}}>Add product</h3><form onSubmit={addProduct} style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(190px,1fr))',gap:12}}>
+        <div style={cardStyle}><h3 style={{fontWeight:700,marginBottom:12}}>{editingProduct ? 'Edit product #' + editingProduct.id : 'Add product'}</h3><form onSubmit={saveProduct} style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(190px,1fr))',gap:12}}>
           {input('Product name',productDraft.name,v=>setProductDraft({...productDraft,name:v}),{required:true})}
           {input('Price (₹)',productDraft.price,v=>setProductDraft({...productDraft,price:v}),{type:'number',min:'0',step:'0.01',required:true})}
           {input('Stock',productDraft.stock,v=>setProductDraft({...productDraft,stock:v}),{type:'number',min:'0',required:true})}
           <label style={{display:'grid',gap:6,fontSize:13,fontWeight:600}}>Category<select style={fieldStyle} value={productDraft.categoryId} onChange={e=>setProductDraft({...productDraft,categoryId:e.target.value})} required><option value="">Choose category</option>{categories.map(c=><option key={c.categoryId} value={c.categoryId}>{c.categoryName}</option>)}</select></label>
           <div style={{gridColumn:'1/-1'}}>{input('Image URL',productDraft.imageUrl,v=>setProductDraft({...productDraft,imageUrl:v}),{type:'url',required:true})}</div>
           <label style={{display:'grid',gap:6,fontSize:13,fontWeight:600,gridColumn:'1/-1'}}>Description<textarea style={{...fieldStyle,minHeight:80}} value={productDraft.description} onChange={e=>setProductDraft({...productDraft,description:e.target.value})} required/></label>
-          <button className="btn btn-primary" disabled={busy} type="submit">{busy?'Saving…':'Add product'}</button>
+          <button className="btn btn-primary" disabled={busy} type="submit">{busy?'Saving…':(editingProduct?'Save changes':'Add product')}</button>
         </form></div>
         <div style={cardStyle}><h3 style={{fontWeight:700,marginBottom:12}}>Bulk add products</h3><textarea style={{...fieldStyle,minHeight:110,fontFamily:'monospace'}} placeholder='[{"name":"Product","description":"Details","price":999,"stock":10,"categoryId":1,"imageUrl":"https://..."}]' value={bulkJson} onChange={e=>setBulkJson(e.target.value)}/><button className="btn btn-secondary" disabled={busy} style={{marginTop:10}} onClick={addBulk}>Import JSON</button></div>
         <div style={cardStyle}><div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap',alignItems:'center',marginBottom:12}}><h3 style={{fontWeight:700}}>Product catalog ({filteredProducts.length})</h3><input style={{...fieldStyle,maxWidth:260}} placeholder="Search products" value={productSearch} onChange={e=>setProductSearch(e.target.value)}/></div>
-          {table(['Product','Category','Price','Stock','Action'],filteredProducts.map(p=><tr key={p.id} style={{borderTop:'1px solid var(--border-light)'}}><td style={{padding:10}}><div style={{display:'flex',alignItems:'center',gap:9}}>{p.image&&<img src={p.image} alt="" style={{width:42,height:42,objectFit:'cover',borderRadius:6}}/>}<span>{p.name}<small style={{display:'block',color:'var(--text-muted)'}}>#{p.id}</small></span></div></td><td style={{padding:10}}>{p.category}</td><td style={{padding:10}}>{formatCurrency(p.price)}</td><td style={{padding:10}}>{p.stock}</td><td style={{padding:10}}><button style={{...buttonStyle,color:'var(--color-danger)'}} disabled={busy} onClick={()=>deleteProduct(p)}>Delete</button></td></tr>)))}
+          {table(['Product','Category','Price','Stock','Action'],filteredProducts.map(p=><tr key={p.id} style={{borderTop:'1px solid var(--border-light)'}}><td style={{padding:10}}><div style={{display:'flex',alignItems:'center',gap:9}}>{p.image&&<img src={p.image} alt="" style={{width:42,height:42,objectFit:'cover',borderRadius:6}}/>}<span>{p.name}<small style={{display:'block',color:'var(--text-muted)'}}>#{p.id}</small></span></div></td><td style={{padding:10}}>{p.category}</td><td style={{padding:10}}>{formatCurrency(p.price)}</td><td style={{padding:10}}>{p.stock}</td><td style={{padding:10,display:'flex',gap:6}}><button style={buttonStyle} disabled={busy} onClick={()=>editProduct(p)}>Edit</button><button style={{...buttonStyle,color:'var(--color-danger)'}} disabled={busy} onClick={()=>deleteProduct(p)}>Delete</button></td></tr>)))}
         </div>
       </div>}
       {tab==='Categories' && <div style={{display:'grid',gap:14}}>
