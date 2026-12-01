@@ -5,6 +5,47 @@ import { ProductCard } from '../components/common/ProductCard';
 import { HeroBanner } from '../components/common/HeroBanner';
 import { IconChevronRight } from '../components/common/Icons';
 
+const HomeSkeleton = () => (
+  <>
+    <style>{`
+      @keyframes homeSkeletonShimmer {
+        0% { background-position: -450px 0; }
+        100% { background-position: 450px 0; }
+      }
+      .home-skeleton-block {
+        background: linear-gradient(90deg, var(--bg-secondary) 25%, var(--bg-tertiary) 50%, var(--bg-secondary) 75%);
+        background-size: 900px 100%;
+        animation: homeSkeletonShimmer 1.35s ease-in-out infinite;
+        border-radius: 8px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .home-skeleton-block { animation: none; }
+      }
+    `}</style>
+    <div aria-label="Loading categories" aria-busy="true" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '24px', textAlign: 'center' }}>
+      {Array.from({ length: 8 }).map((_, index) => (
+        <div key={index} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
+          <div className="home-skeleton-block" style={{ width: '96px', height: '96px', borderRadius: '50%' }} />
+          <div className="home-skeleton-block" style={{ width: '82px', height: '14px' }} />
+        </div>
+      ))}
+    </div>
+  </>
+);
+
+const ProductSkeleton = () => (
+  <div aria-label="Loading products" aria-busy="true" className="grid grid-cols-4" style={{ gap: '20px' }}>
+    {Array.from({ length: 4 }).map((_, index) => (
+      <div key={index} style={{ minWidth: 0, padding: '12px', border: '1px solid var(--border-light)', borderRadius: '12px', background: 'var(--bg-card)' }}>
+        <div className="home-skeleton-block" style={{ width: '100%', aspectRatio: '1 / 1', marginBottom: '14px' }} />
+        <div className="home-skeleton-block" style={{ width: '82%', height: '14px', marginBottom: '9px' }} />
+        <div className="home-skeleton-block" style={{ width: '56%', height: '12px', marginBottom: '14px' }} />
+        <div className="home-skeleton-block" style={{ width: '42%', height: '17px' }} />
+      </div>
+    ))}
+  </div>
+);
+
 export const Home = () => {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -71,9 +112,7 @@ export const Home = () => {
           </div>
 
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--text-muted)' }}>
-              Loading categories...
-            </div>
+            <HomeSkeleton />
           ) : error ? (
             <div style={{ textAlign: 'center', padding: '24px 0' }}>
               <p style={{ color: 'var(--color-danger)', marginBottom: '12px' }}>{error}</p>
@@ -184,9 +223,7 @@ export const Home = () => {
           </div>
 
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '48px 0', color: 'var(--text-muted)' }}>
-              Loading trending products...
-            </div>
+            <ProductSkeleton />
           ) : error ? (
             <div style={{ textAlign: 'center', padding: '24px 0' }}>
               <p style={{ color: 'var(--color-danger)', marginBottom: '12px' }}>{error}</p>
@@ -252,9 +289,7 @@ export const Home = () => {
           </div>
 
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '48px 0', color: 'var(--text-muted)' }}>
-              Loading new arrivals...
-            </div>
+            <ProductSkeleton />
           ) : error ? (
             <div style={{ textAlign: 'center', padding: '24px 0' }}>
               <p style={{ color: 'var(--color-danger)', marginBottom: '12px' }}>{error}</p>
