@@ -1,41 +1,85 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { getProducts } from '../../api';
 import { IconChevronLeft, IconChevronRight } from './Icons';
 
-const HERO_SLIDES = [
-  {
-    id: 'slide-1',
-    heading: 'Better Products For A Brighter You',
-    subtitle: 'Discover high-quality products, carefully chosen for your everyday needs.',
-    buttonText: 'Shop Now',
-    buttonLink: '/shop',
-    image: 'https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?auto=format&fit=crop&w=1200&q=85',
-    alt: 'Ceramic decor and lifestyle books for mindful everyday living',
-    imageBg: '#ebe5db',
-  },
-  {
-    id: 'slide-2',
-    heading: 'Premium Sound, Pure Comfort',
-    subtitle: 'Immerse yourself in crystal clear audio with active noise attenuation and all-day battery life.',
-    buttonText: 'Shop Now',
-    buttonLink: '/shop?category=electronics',
-    image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1200&q=85',
-    alt: 'High fidelity wireless headphones with cushioned earcups',
-    imageBg: '#e5e9ed',
-  },
-  {
-    id: 'slide-3',
-    heading: 'Smart Tech For Modern Living',
-    subtitle: 'Track your fitness, stay connected, and elevate your daily wellness routine effortlessly.',
-    buttonText: 'Shop Now',
-    buttonLink: '/shop?category=electronics',
-    image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=85',
-    alt: 'Smart watch with AMOLED touch display and fitness sensors',
-    imageBg: '#eae6e1',
-  },
-];
-
 export const HeroBanner = () => {
+  const [slides, setSlides] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const touchStartX = useRef(0);
+  const touchEndX = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    getProducts()
+      .then((products) => {
+        if (!active) return;
+        // Use only products returned by the backend catalog; never show hardcoded demo banners.
+        const available = (products || []).filter((product) =>
+          product.id && product.image && Number(product.stock) > 0
+        );
+        const featured = available.filter((product) => product.isTrending === true);
+        const remaining = available.filter((product) => product.isTrending !== true);
+        setSlides([...featured, ...remaining].slice(0, 3).map((product) => ({
+          id: String(product.id),
+          heading: product.name,
+          subtitle: product.description || product.category,
+          buttonText: 'View Product',
+          buttonLink: `/product/${product.id}`,
+          image: product.image,
+          alt: product.name,
+          category: product.category,
+          imageBg: 'var(--bg-secondary)',
+        })));
+      })
+      .catch(() => {
+        if (active) setSlides([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    if (loading) {
+    return (
+      <div className="hero-banner-section container" style={{ padding: '24px 20px 28px' }} aria-label="Loading featured products" aria-busy="true">
+        <style>{`
+          @keyframes heroBannerShimmer {
+            0% { background-position: -500px 0; }
+            100% { background-position: 500px 0; }
+          }
+          .hero-banner-skeleton-block {
+            background: linear-gradient(90deg, var(--bg-secondary) 25%, var(--bg-tertiary) 50%, var(--bg-secondary) 75%);
+            background-size: 1000px 100%;
+            animation: heroBannerShimmer 1.35s ease-in-out infinite;
+            border-radius: 8px;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .hero-banner-skeleton-block { animation: none; }
+          }
+        `}</style>
+        <div className="hero-banner-container" style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: '24px', alignItems: 'center', minHeight: '360px', padding: '40px 5%', borderRadius: '16px', border: '1px solid var(--border-light)', background: 'var(--bg-card)', overflow: 'hidden' }}>
+          <div>
+            <div className="hero-banner-skeleton-block" style={{ width: '110px', height: '24px', marginBottom: '18px' }} />
+            <div className="hero-banner-skeleton-block" style={{ width: '85%', height: '34px', marginBottom: '12px' }} />
+            <div className="hero-banner-skeleton-block" style={{ width: '68%', height: '34px', marginBottom: '22px' }} />
+            <div className="hero-banner-skeleton-block" style={{ width: '90%', height: '14px', marginBottom: '9px' }} />
+            <div className="hero-banner-skeleton-block" style={{ width: '60%', height: '14px', marginBottom: '24px' }} />
+            <div className="hero-banner-skeleton-block" style={{ width: '125px', height: '42px' }} />
+          </div>
+          <div className="hero-banner-skeleton-block" style={{ width: '100%', height: '280px', borderRadius: '12px' }} />
+        </div>
+      </div>
+    );
+  }
+
+  if (!slides.length) return null;
+
+  return () => { active = false; };
+  }, []);
+
+  const totalSlides = slides.length;
+
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef(0);
@@ -183,7 +227,7 @@ export const HeroBanner = () => {
                       alignItems: 'center',
                     }}
                   >
-                    Trending Now
+                    {slide.category}
                   </span>
 
                   <h1
