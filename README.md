@@ -113,6 +113,8 @@ The frontend communicates with the Sales Savvy backend through the centralized A
 - Configure the API base URL with `VITE_API_BASE_URL`.
 - Requests include browser credentials to support the backend authentication cookie.
 - The frontend uses the backend for product, category, user, cart, order, and payment operations where the corresponding API endpoints are available.
+- Authentication uses the backend-issued HTTP-only cookie; the frontend does not read or persist JWTs in localStorage.
+- State-changing requests include a CSRF preflight header and rely on the backend's trusted-origin validation.
 
 See the [Sales Savvy Backend repository](https://github.com/Mahadevswamy06/SalesSavvy-Backend) for backend setup and configuration.
 
