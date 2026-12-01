@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { CategoryGridSkeleton } from '../components/common/Skeleton';
 import { Link } from 'react-router-dom';
 import { getCategories } from '../api';
 import { IconChevronRight } from '../components/common/Icons';
@@ -42,9 +43,7 @@ export const Categories = () => {
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
-          Loading categories from server...
-        </div>
+        <CategoryGridSkeleton count={8} />
       ) : error ? (
         <div className="card" style={{ padding: '32px', textAlign: 'center', borderColor: 'var(--color-danger)' }}>
           <p style={{ color: 'var(--color-danger)', marginBottom: '16px' }}>{error}</p>
