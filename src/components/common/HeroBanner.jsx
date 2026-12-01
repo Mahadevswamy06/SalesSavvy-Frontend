@@ -43,39 +43,32 @@ export const HeroBanner = () => {
     return () => { active = false; };
   }, []);
 
+  const totalSlides = slides.length;
+
+  const nextSlide = useCallback(() => {
+    if (totalSlides === 0) return;
+    setCurrentSlide((prev) => (prev + 1) % totalSlides);
+  }, [totalSlides]);
+
+  const prevSlide = useCallback(() => {
+    if (totalSlides === 0) return;
+    setCurrentSlide((prev) => (prev - 1 + totalSlides) % totalSlides);
+  }, [totalSlides]);
+
+  const goToSlide = (index) => setCurrentSlide(index);
+
+  useEffect(() => {
+    if (isPaused || loading || totalSlides === 0) return;
+    const timer = setInterval(nextSlide, 5000);
+    return () => clearInterval(timer);
+  }, [isPaused, loading, totalSlides, nextSlide]);
+
+  // All Hooks are declared before conditional rendering to preserve Hook order.
   if (loading) {
     return <div className="hero-banner-section container" style={{ padding: '24px 20px 28px' }} aria-label="Loading featured products" aria-busy="true"><div className="hero-banner-container" style={{ minHeight: 300, padding: 32, borderRadius: 16, background: 'var(--bg-card)', border: '1px solid var(--border-light)' }}><div style={{ height: 28, width: '35%', background: 'var(--bg-secondary)', borderRadius: 8, marginBottom: 16 }} /><div style={{ height: 20, width: '70%', background: 'var(--bg-secondary)', borderRadius: 8, marginBottom: 12 }} /><div style={{ height: 180, background: 'var(--bg-secondary)', borderRadius: 12 }} /></div></div>;
   }
   if (!slides.length) return null;
 
-
-  const totalSlides = slides.length;
-
-
-  const nextSlide = useCallback(() => {
-    setCurrentSlide((prev) => (prev + 1) % totalSlides);
-  }, [totalSlides]);
-
-  const prevSlide = useCallback(() => {
-    setCurrentSlide((prev) => (prev - 1 + totalSlides) % totalSlides);
-  }, [totalSlides]);
-
-  const goToSlide = (index) => {
-    setCurrentSlide(index);
-  };
-
-  // Autoplay functionality with smooth pause-on-hover
-  useEffect(() => {
-    if (isPaused) return;
-
-    const timer = setInterval(() => {
-      nextSlide();
-    }, 5000);
-
-    return () => clearInterval(timer);
-  }, [isPaused, nextSlide]);
-
-  // Touch swipe support for mobile devices
   const handleTouchStart = (e) => {
     touchStartX.current = e.touches[0].clientX;
   };
@@ -86,26 +79,18 @@ export const HeroBanner = () => {
 
   const handleTouchEnd = () => {
     const diff = touchStartX.current - touchEndX.current;
-    const threshold = 40; // minimum swipe distance
-
+    const threshold = 40;
     if (touchEndX.current !== 0) {
-      if (diff > threshold) {
-        nextSlide();
-      } else if (diff < -threshold) {
-        prevSlide();
-      }
+      if (diff > threshold) nextSlide();
+      else if (diff < -threshold) prevSlide();
     }
     touchStartX.current = 0;
     touchEndX.current = 0;
   };
 
-  // Keyboard navigation
   const handleKeyDown = (e) => {
-    if (e.key === 'ArrowLeft') {
-      prevSlide();
-    } else if (e.key === 'ArrowRight') {
-      nextSlide();
-    }
+    if (e.key === 'ArrowLeft') prevSlide();
+    else if (e.key === 'ArrowRight') nextSlide();
   };
 
   return (
