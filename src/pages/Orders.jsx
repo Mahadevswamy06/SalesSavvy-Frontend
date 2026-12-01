@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { SkeletonBlock } from '../components/common/Skeleton';
 import { useSearchParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { formatCurrency, formatDate } from '../utils';
 import {
@@ -502,8 +503,9 @@ export const Orders = ({ defaultTab }) => {
 
               {/* Order Cards List */}
               {loadingOrders ? (
-                <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text-muted)' }}>
-                  Loading your orders...
+                <div aria-label="Loading orders" aria-busy="true" style={{display:'grid',gap:14}}>
+                  <style>{'@keyframes ordersShimmer{0%{background-position:-500px 0}100%{background-position:500px 0}}.orders-skeleton{background:linear-gradient(90deg,var(--bg-secondary) 25%,var(--bg-tertiary) 50%,var(--bg-secondary) 75%);background-size:1000px 100%;animation:ordersShimmer 1.3s infinite}@media(prefers-reduced-motion:reduce){.orders-skeleton{animation:none}}'}</style>
+                  {Array.from({length:3},(_,i)=><div key={i} className="card" style={{padding:20,display:'grid',gap:12}}><SkeletonBlock className="orders-skeleton" style={{height:18,width:'35%'}}/><SkeletonBlock className="orders-skeleton" style={{height:14,width:'75%'}}/><SkeletonBlock className="orders-skeleton" style={{height:14,width:'55%'}}/></div>)}
                 </div>
               ) : ordersError ? (
                 <div className="card" style={{ padding: '24px', textAlign: 'center', borderColor: 'var(--color-danger)' }}>
