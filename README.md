@@ -2,7 +2,7 @@
 
 A responsive e-commerce web application built with **React** and **Vite**. The frontend connects to the Sales Savvy Spring Boot REST API to display products and categories, manage the shopping experience, authenticate users, and complete checkout.
 
-**Live application:** https://salessavvy-frontend-nine.vercel.app/  
+**Live application:** https://salessavvy-web.vercel.app/   
 **Backend repository:** https://github.com/Mahadevswamy06/SalesSavvy-Backend
 
 ## Overview

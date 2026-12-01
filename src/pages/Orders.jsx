@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { SkeletonBlock } from '../components/common/Skeleton';
 import { useSearchParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { formatCurrency, formatDate } from '../utils';
 import {
@@ -17,6 +18,7 @@ import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { getOrders, getProducts, addProduct, deleteProduct, changeUserPassword } from '../api';
 import apiClient from '../api/apiClient';
+import { AdminDashboard } from '../components/admin/AdminDashboard';
 
 export const Orders = ({ defaultTab }) => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -26,6 +28,12 @@ export const Orders = ({ defaultTab }) => {
   const { user, isAuthenticated, updateProfile, logout } = useAuth();
 
   const activeTab = searchParams.get('tab') || defaultTab || (location.pathname === '/profile' ? 'profile' : location.pathname === '/admin' ? 'admin' : 'orders');
+  useEffect(() => { if (activeTab === 'admin' && user?.role === 'ADMIN') navigate('/admin/dashboard', { replace: true }); }, [activeTab, user?.role, navigate]);
+
+  // Always return to read-only profile view when opening or switching account tabs.
+  useEffect(() => {
+    setEditingProfile(false);
+  }, [activeTab]);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [ordersList, setOrdersList] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
@@ -195,6 +203,7 @@ export const Orders = ({ defaultTab }) => {
   };
 
   const handleTabChange = (tabName) => {
+    setEditingProfile(false);
     setSearchParams({ tab: tabName });
   };
 
@@ -385,6 +394,13 @@ export const Orders = ({ defaultTab }) => {
               <span>Orders ({ordersList.length})</span>
             </button>
 
+            {user?.role === 'ADMIN' && (
+              <Link to="/admin/dashboard" style={{display:'flex',alignItems:'center',gap:'10px',padding:'10px 14px',fontSize:'0.9rem',fontWeight:600,color:'var(--color-brand-primary)',background:'var(--bg-tertiary)',borderRadius:'var(--radius-sm)'}}>
+                <IconGrid size={16} />
+                <span>Admin Dashboard</span>
+              </Link>
+            )}
+
             <button
               type="button"
               onClick={() => handleTabChange('addresses')}
@@ -495,8 +511,9 @@ export const Orders = ({ defaultTab }) => {
 
               {/* Order Cards List */}
               {loadingOrders ? (
-                <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text-muted)' }}>
-                  Loading your orders...
+                <div aria-label="Loading orders" aria-busy="true" style={{display:'grid',gap:14}}>
+                  <style>{'@keyframes ordersShimmer{0%{background-position:-500px 0}100%{background-position:500px 0}}.orders-skeleton{background:linear-gradient(90deg,var(--bg-secondary) 25%,var(--bg-tertiary) 50%,var(--bg-secondary) 75%);background-size:1000px 100%;animation:ordersShimmer 1.3s infinite}@media(prefers-reduced-motion:reduce){.orders-skeleton{animation:none}}'}</style>
+                  {Array.from({length:3},(_,i)=><div key={i} className="card" style={{padding:20,display:'grid',gap:12}}><SkeletonBlock className="orders-skeleton" style={{height:18,width:'35%'}}/><SkeletonBlock className="orders-skeleton" style={{height:14,width:'75%'}}/><SkeletonBlock className="orders-skeleton" style={{height:14,width:'55%'}}/></div>)}
                 </div>
               ) : ordersError ? (
                 <div className="card" style={{ padding: '24px', textAlign: 'center', borderColor: 'var(--color-danger)' }}>
@@ -603,26 +620,41 @@ export const Orders = ({ defaultTab }) => {
                 <h2 style={{ fontSize: '1.3rem', fontWeight: 700 }}>Profile Information</h2>
                 {!editingProfile && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingProfile(true)}>Edit Details</button>}
               </div>
-              <form onSubmit={handleSaveProfile}>
-                <div className="form-group">
-                  <label className="form-label">Username</label>
-                  <input type="text" value={profileName} onChange={(e) => setProfileName(e.target.value)} className="form-input" readOnly={!editingProfile} required />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Email Address</label>
-                  <input type="email" value={profileEmail} onChange={(e) => setProfileEmail(e.target.value)} className="form-input" readOnly={!editingProfile} required />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Phone Number</label>
-                  <input type="tel" value={profilePhone} onChange={(e) => setProfilePhone(e.target.value)} className="form-input" readOnly={!editingProfile} />
-                </div>
-                {editingProfile && (
+              {editingProfile ? (
+                <form onSubmit={handleSaveProfile}>
+                  <div className="form-group">
+                    <label className="form-label">Username</label>
+                    <input type="text" value={profileName} onChange={(e) => setProfileName(e.target.value)} className="form-input" required />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Email Address</label>
+                    <input type="email" value={profileEmail} onChange={(e) => setProfileEmail(e.target.value)} className="form-input" required />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Phone Number</label>
+                    <input type="tel" value={profilePhone} onChange={(e) => setProfilePhone(e.target.value)} className="form-input" />
+                  </div>
                   <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
                     <button type="submit" className="btn btn-primary">Save Changes</button>
                     <button type="button" className="btn btn-secondary" onClick={() => { setProfileName(user?.name || user?.username || ''); setProfileEmail(user?.email || ''); setProfilePhone(user?.phone || ''); setEditingProfile(false); }}>Cancel</button>
                   </div>
-                )}
-              </form>
+                </form>
+              ) : (
+                <div style={{ display: 'grid', gap: '18px' }}>
+                  <div>
+                    <div className="form-label">Username</div>
+                    <div style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{profileName || 'Not provided'}</div>
+                  </div>
+                  <div>
+                    <div className="form-label">Email Address</div>
+                    <div style={{ color: 'var(--text-primary)', fontWeight: 600, overflowWrap: 'anywhere' }}>{profileEmail || 'Not provided'}</div>
+                  </div>
+                  <div>
+                    <div className="form-label">Phone Number</div>
+                    <div style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{profilePhone || 'Not provided'}</div>
+                  </div>
+                </div>
+              )}
               <div style={{ borderTop: '1px solid var(--border-light)', marginTop: '24px', paddingTop: '20px' }}>
                 <h3 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '8px' }}>Account Password</h3>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '12px' }}>Change your password in a separate, secure section.</p>
@@ -679,137 +711,15 @@ export const Orders = ({ defaultTab }) => {
             </div>
           )}
 
-          {/* TAB 5: ADMIN DASHBOARD */}
+          {/* Admin dashboard: backend-supported operations */}
           {activeTab === 'admin' && (
-            <div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  marginBottom: '20px',
-                  paddingBottom: '12px',
-                  borderBottom: '1px solid var(--border-light)',
-                  flexWrap: 'wrap',
-                  gap: '12px',
-                }}
-              >
-                <div>
-                  <h1 style={{ fontSize: '1.4rem', fontWeight: 800 }}>Admin Dashboard</h1>
-                  <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-                    Spring Boot Product Catalog Management & Operations
-                  </span>
+            user?.role === 'ADMIN'
+              ? <AdminDashboard />
+              : <div className="card" style={{ padding: '36px', textAlign: 'center' }}>
+                  <h3 style={{ fontSize: '1.15rem', marginBottom: '8px' }}>Administrator access required</h3>
+                  <p style={{ color: 'var(--text-secondary)', marginBottom: '16px' }}>This section is available only to an administrator account.</p>
+                  <button type="button" onClick={() => handleTabChange('profile')} className="btn btn-secondary btn-sm">Back to Profile</button>
                 </div>
-                {user?.role === 'ADMIN' && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAddModal(true)}
-                    className="btn btn-primary btn-sm"
-                  >
-                    + Add New Product
-                  </button>
-                )}
-              </div>
-
-              {user?.role !== 'ADMIN' ? (
-                <div className="card" style={{ padding: '36px', textAlign: 'center' }}>
-                  <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', color: 'var(--text-primary)' }}>
-                    Administrator Access Notice
-                  </h3>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
-                    You are currently signed in as a customer ({user?.email || 'Guest'}). Administrator credentials are required to modify products.
-                  </p>
-                  <button type="button" onClick={() => handleTabChange('profile')} className="btn btn-secondary btn-sm">
-                    Back to Profile
-                  </button>
-                </div>
-              ) : (
-                <div>
-                  {/* Search bar */}
-                  <div style={{ marginBottom: '16px', position: 'relative', maxWidth: '320px' }}>
-                    <input
-                      type="text"
-                      placeholder="Filter products..."
-                      value={adminSearch}
-                      onChange={(e) => setAdminSearch(e.target.value)}
-                      className="form-input"
-                      style={{ paddingLeft: '34px', fontSize: '0.85rem' }}
-                    />
-                    <span style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}>
-                      <IconSearch size={16} />
-                    </span>
-                  </div>
-
-                  {loadingAdmin ? (
-                    <div style={{ textAlign: 'center', padding: '48px 0', color: 'var(--text-muted)' }}>
-                      Loading catalog from backend...
-                    </div>
-                  ) : adminError ? (
-                    <div className="card" style={{ padding: '24px', textAlign: 'center', borderColor: 'var(--color-danger)' }}>
-                      <p style={{ color: 'var(--color-danger)', marginBottom: '12px' }}>{adminError}</p>
-                      <button type="button" onClick={fetchAdminProducts} className="btn btn-secondary btn-sm">
-                        Retry
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="card" style={{ overflow: 'hidden' }}>
-                      <div style={{ overflowX: 'auto' }}>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
-                          <thead>
-                            <tr style={{ backgroundColor: 'var(--bg-secondary)', borderBottom: '1px solid var(--border-light)' }}>
-                              <th style={{ padding: '12px 16px' }}>Product</th>
-                              <th style={{ padding: '12px 16px' }}>Category</th>
-                              <th style={{ padding: '12px 16px' }}>Price</th>
-                              <th style={{ padding: '12px 16px' }}>Stock</th>
-                              <th style={{ padding: '12px 16px', textAlign: 'right' }}>Actions</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {adminProducts
-                              .filter((p) =>
-                                !adminSearch ||
-                                p.name?.toLowerCase().includes(adminSearch.toLowerCase()) ||
-                                p.category?.toLowerCase().includes(adminSearch.toLowerCase())
-                              )
-                              .map((p) => (
-                                <tr key={p.id} style={{ borderBottom: '1px solid var(--border-light)' }}>
-                                  <td style={{ padding: '12px 16px' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                      <img src={p.image} alt={p.name} style={{ width: '36px', height: '36px', objectFit: 'contain', borderRadius: '4px' }} />
-                                      <div>
-                                        <div style={{ fontWeight: 600 }}>{p.name}</div>
-                                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>ID: {p.id}</div>
-                                      </div>
-                                    </div>
-                                  </td>
-                                  <td style={{ padding: '12px 16px', color: 'var(--text-secondary)' }}>{p.category}</td>
-                                  <td style={{ padding: '12px 16px', fontWeight: 600 }}>{formatCurrency(p.price)}</td>
-                                  <td style={{ padding: '12px 16px' }}>
-                                    <span style={{ color: p.stock > 0 ? 'var(--color-success)' : 'var(--color-danger)', fontWeight: 600 }}>
-                                      {p.stock}
-                                    </span>
-                                  </td>
-                                  <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteProduct(p.id, p.name)}
-                                      disabled={actionLoading}
-                                      className="btn btn-sm"
-                                      style={{ color: '#ef4444', backgroundColor: 'transparent', border: '1px solid #fecaca', padding: '4px 10px', fontSize: '0.8rem', cursor: 'pointer' }}
-                                    >
-                                      Delete
-                                    </button>
-                                  </td>
-                                </tr>
-                              ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
           )}
         </div>
       </div>

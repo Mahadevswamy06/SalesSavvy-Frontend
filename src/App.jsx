@@ -24,6 +24,7 @@ import { Wishlist } from './pages/Wishlist';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { About } from './pages/About';
+import { AdminDashboard } from './components/admin/AdminDashboard';
 
 // Utilities
 import { captureUtmParams } from './utils';
@@ -162,9 +163,10 @@ function MainLayout() {
           <Route path="/account" element={<Orders defaultTab="orders" />} />
           <Route path="/orders" element={<Orders defaultTab="orders" />} />
           <Route path="/profile" element={<Orders defaultTab="profile" />} />
-          <Route path="/admin" element={<Orders defaultTab="admin" />} />
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/customerhome" element={<Home />} />
-          <Route path="/adminhome" element={<Orders defaultTab="admin" />} />
+          <Route path="/adminhome" element={<AdminDashboard />} />
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />

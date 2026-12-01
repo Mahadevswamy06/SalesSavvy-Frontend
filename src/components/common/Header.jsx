@@ -1153,6 +1153,14 @@ export const Header = ({ onOpenMobileMenu }) => {
           .subnav-bar {
             display: none !important;
           }
+          /* Keep only the theme toggle in the top-right on mobile/tablet widths. */
+          header.sticky-header .header-action-btn,
+          header.sticky-header .navbar-account-btn {
+            display: none !important;
+          }
+          header.sticky-header .navbar-theme-btn {
+            display: flex !important;
+          }
         }
         @media (max-width: 480px) {
           .desktop-only-action {

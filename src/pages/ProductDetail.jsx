@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { SkeletonBlock } from '../components/common/Skeleton';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getProductById, getProducts } from '../api';
 import { useCart } from '../context/CartContext';
@@ -77,8 +78,9 @@ export const ProductDetail = () => {
 
   if (loading) {
     return (
-      <div className="container" style={{ padding: '80px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
-        Loading product details...
+      <div className="container" aria-label="Loading product details" aria-busy="true" style={{ padding: '40px 20px', display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))', gap:32 }}>
+        <SkeletonBlock style={{width:'100%',aspectRatio:'1 / 1',borderRadius:12}} />
+        <div style={{display:'grid',alignContent:'center',gap:16}}><SkeletonBlock style={{height:18,width:'35%'}}/><SkeletonBlock style={{height:32,width:'85%'}}/><SkeletonBlock style={{height:16,width:'55%'}}/><SkeletonBlock style={{height:90,width:'100%'}}/><SkeletonBlock style={{height:44,width:'45%'}}/></div>
       </div>
     );
   }
