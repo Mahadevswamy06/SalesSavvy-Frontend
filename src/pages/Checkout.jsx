@@ -196,10 +196,24 @@ export const Checkout = () => {
         },
         // The backend uses the authenticated user's saved cart and database product prices.
       });
-      const razorpayOrderId = typeof paymentOrderId === 'string'
-        ? paymentOrderId.trim().replace(/^"|"$/g, '')
-        : paymentOrderId?.id || paymentOrderId?.orderId;
-      if (!razorpayOrderId) throw new Error('The backend did not return a Razorpay order ID.');
+      const razorpayOrderId = (() => {
+        const response = paymentOrderId;
+        const candidate = typeof response === 'string'
+          ? response
+          : response?.orderId ||
+            response?.razorpayOrderId ||
+            response?.order_id ||
+            response?.id ||
+            response?.data?.orderId ||
+            response?.data?.razorpayOrderId ||
+            response?.data?.order_id ||
+            response?.data?.id;
+        return typeof candidate === 'string' ? candidate.trim().replace(/^"|"$/g, '') : '';
+      })();
+      if (!razorpayOrderId || !razorpayOrderId.startsWith('order_')) {
+        console.error('Unexpected /payment/create response:', paymentOrderId);
+        throw new Error('Payment service returned an invalid order ID. Please refresh and try again.');
+      }
 
       await new Promise((resolve) => {
         let resolved = false;
